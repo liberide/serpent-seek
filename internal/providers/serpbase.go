@@ -4,9 +4,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -32,6 +35,8 @@ func (p serpbaseProvider) Schema() ProviderSchema {
 			{Key: "gl", Label: "Country code", Type: ParamTypeText, Default: "us"},
 			boolParam("resolve_google_links", "Resolve Google links", true,
 				"Unwrap google.com/goto and /url result links via SerpBase /google/resolve (free, up to 50 links per search)."),
+			numberParam("resolve_google_links_max_unresolved", "Allowed unresolved Google links", "0",
+				"Drop up to this many unresolved Google links and return the remaining results. 0 = fail on any unresolved link."),
 			{Key: "fatal_codes", Label: "Fatal status codes", Type: ParamTypeText, Default: "1000,1001,1004,1020"},
 			{Key: "fatal_http", Label: "Fatal HTTP codes", Type: ParamTypeText, Default: "401,403"},
 			{Key: "retry_http_codes", Label: "Retry HTTP codes", Type: ParamTypeText, Default: "429,500,502,503,504"},
@@ -123,7 +128,16 @@ func (p serpbaseProvider) Search(ctx context.Context, q Query, c Credentials, pa
 	}
 	rows := collectRows(data["organic"], []string{"link", "url"}, "title", []string{"snippet", "description", "content"})
 	if serpbaseResolveEnabled(params) {
-		rows = p.resolveGoogleLinks(ctx, base, key, rows)
+		resolvedRows, err := p.resolveGoogleLinks(ctx, base, key, rows, serpbaseResolveMaxUnresolved(params))
+		if err != nil {
+			result := Result{Kind: KindAPI, Provider: p.Code(), HTTPStatus: resp.StatusCode,
+				Error: "serpbase: Google link resolution failed: " + err.Error()}
+			if resolveErr, ok := err.(*serpbaseResolveError); ok {
+				result.RetryAfterMS = resolveErr.retryAfterMS
+			}
+			return result
+		}
+		rows = resolvedRows
 	}
 	return Result{OK: true, Kind: KindOK, Rows: rows, Provider: p.Code(), HTTPStatus: resp.StatusCode}
 }
@@ -131,10 +145,24 @@ func (p serpbaseProvider) Search(ctx context.Context, q Query, c Credentials, pa
 // serpbaseResolveMaxLinks is the upstream limit of one /google/resolve call.
 const serpbaseResolveMaxLinks = 50
 
+// serpbaseResolveMaxParallel bounds the additional resolver calls made for a
+// single search. Larger lists are split into balanced batches instead of
+// issuing one request per link (the account limit is 30 requests/minute).
+const serpbaseResolveMaxParallel = 4
+
 // serpbaseResolveSearchTimeout covers both the search and the resolver call.
 // SerpBase documents that resolving links can take about 25 seconds and uses
 // a 60-second timeout in its official cURL example.
 const serpbaseResolveSearchTimeout = 60 * time.Second
+
+const serpbasePacedRetryAfterMS = 120000
+
+type serpbaseResolveError struct {
+	message      string
+	retryAfterMS int
+}
+
+func (e *serpbaseResolveError) Error() string { return e.message }
 
 // MinimumSearchTimeout prevents the engine's 15/20-second defaults from
 // cancelling the resolver before it can answer. A longer configured timeout
@@ -155,20 +183,129 @@ func serpbaseResolveEnabled(params Params) bool {
 	return asBool(v, true)
 }
 
-// resolveGoogleLinks unwraps Google result links through /google/resolve.
-// Resolution is best effort: failures leave the original rows unchanged.
-func (p serpbaseProvider) resolveGoogleLinks(ctx context.Context, base, key string, rows Rows) Rows {
-	links := googleWrapperLinks(rows)
-	if len(links) == 0 {
-		return rows
+// serpbaseResolveMaxUnresolved returns the number of unresolved unique links
+// that may be dropped before the attempt fails. Invalid values safely mean 0.
+func serpbaseResolveMaxUnresolved(params Params) int {
+	limit := parseInt(defaultStr(params["resolve_google_links_max_unresolved"], "0"), 0)
+	if limit < 0 {
+		return 0
 	}
+	if limit > serpbaseResolveMaxLinks {
+		return serpbaseResolveMaxLinks
+	}
+	return limit
+}
+
+// resolveGoogleLinks unwraps Google result links through /google/resolve.
+// Up to maxUnresolved unique wrappers may be dropped; exceeding that budget
+// fails the attempt instead of silently returning wrapped successful rows.
+func (p serpbaseProvider) resolveGoogleLinks(ctx context.Context, base, key string, rows Rows, maxUnresolved int) (Rows, error) {
+	allLinks := googleWrapperLinks(rows)
+	if len(allLinks) == 0 {
+		return rows, nil
+	}
+	links := allLinks
+	if len(links) > serpbaseResolveMaxLinks {
+		links = links[:serpbaseResolveMaxLinks]
+	}
+
+	// A single large batch is more likely to exhaust Google's per-request
+	// resolution budget. Split every multi-link list into at most four balanced
+	// batches concurrently; a single link keeps the single-call behaviour.
+	batches := serpbaseResolveBatches(links)
+	resolved := make(map[string]string, len(links))
+	reasons := make(map[string]string, len(links))
+	requestErrors := make([]string, 0)
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	for _, batch := range batches {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			batchResolved, batchReasons, err := p.resolveGoogleLinkBatch(ctx, base, key, batch)
+			mu.Lock()
+			defer mu.Unlock()
+			if err != nil {
+				requestErrors = append(requestErrors, err.Error())
+			}
+			for link, target := range batchResolved {
+				resolved[link] = target
+			}
+			for link, reason := range batchReasons {
+				reasons[link] = reason
+			}
+		}()
+	}
+	wg.Wait()
+
+	out := make(Rows, len(rows))
+	copy(out, rows)
+	for i := range out {
+		if target, ok := resolved[strings.TrimSpace(out[i].Link)]; ok {
+			out[i].Link = target
+		}
+	}
+
+	reasonCounts := make(map[string]int)
+	unresolved := 0
+	for _, link := range allLinks {
+		if _, ok := resolved[link]; ok {
+			continue
+		}
+		unresolved++
+		reason := reasons[link]
+		if reason == "" {
+			reason = "no_result"
+		}
+		reasonCounts[reason]++
+	}
+	if unresolved == 0 {
+		return out, nil
+	}
+	if unresolved <= maxUnresolved {
+		filtered := make(Rows, 0, len(out))
+		for i, row := range out {
+			original := strings.TrimSpace(rows[i].Link)
+			if _, ok := resolved[original]; ok {
+				filtered = append(filtered, row)
+				continue
+			}
+			if isGoogleResultWrapper(original) {
+				continue
+			}
+			filtered = append(filtered, row)
+		}
+		return filtered, nil
+	}
+
+	parts := make([]string, 0, len(reasonCounts))
+	for reason, count := range reasonCounts {
+		parts = append(parts, fmt.Sprintf("%s=%d", reason, count))
+	}
+	sort.Strings(parts)
+	message := fmt.Sprintf("%d of %d links unresolved (%s), allowed drops=%d",
+		unresolved, len(allLinks), strings.Join(parts, ", "), maxUnresolved)
+	if len(requestErrors) > 0 {
+		sort.Strings(requestErrors)
+		message += "; " + strings.Join(requestErrors, "; ")
+	}
+	retryAfterMS := 0
+	if reasonCounts["paced_over_budget"] > 0 {
+		retryAfterMS = serpbasePacedRetryAfterMS
+	}
+	return out, &serpbaseResolveError{message: message, retryAfterMS: retryAfterMS}
+}
+
+// resolveGoogleLinkBatch resolves one batch and returns per-link failure
+// reasons so the caller can explain why the strict resolution failed.
+func (p serpbaseProvider) resolveGoogleLinkBatch(ctx context.Context, base, key string, links []string) (map[string]string, map[string]string, error) {
 	payload, err := json.Marshal(map[string]any{"links": links})
 	if err != nil {
-		return rows
+		return nil, nil, fmt.Errorf("encode request: %w", err)
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/google/resolve", bytes.NewReader(payload))
 	if err != nil {
-		return rows
+		return nil, nil, fmt.Errorf("build request: %w", err)
 	}
 	req.Header.Set("X-API-Key", key)
 	req.Header.Set("Content-Type", "application/json")
@@ -177,21 +314,28 @@ func (p serpbaseProvider) resolveGoogleLinks(ctx context.Context, base, key stri
 
 	resp, err := p.http.Do(req)
 	if err != nil {
-		return rows
+		return nil, nil, fmt.Errorf("request: %s", p.http.Redact(err.Error()))
 	}
 	body, _, readErr := p.http.ReadBody(resp)
-	if readErr != nil || !IsJSONStatus(resp.StatusCode) {
-		return rows
+	if readErr != nil {
+		return nil, nil, fmt.Errorf("read response: %s", p.http.Redact(readErr.Error()))
+	}
+	if !IsJSONStatus(resp.StatusCode) {
+		return nil, nil, fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
 	data, ok := parseJSONObject(body)
 	if !ok {
-		return rows
+		return nil, nil, fmt.Errorf("invalid JSON response")
+	}
+	if status, present := serpbaseStatus(data); present && status != 0 {
+		return nil, nil, fmt.Errorf("status=%d error=%s", status, p.http.Redact(asString(data["error"])))
 	}
 	list, ok := data["resolved_links"].([]any)
 	if !ok {
-		return rows
+		return nil, nil, fmt.Errorf("resolved_links is missing")
 	}
 	resolved := make(map[string]string, len(list))
+	reasons := make(map[string]string, len(list))
 	for _, item := range list {
 		m, ok := item.(map[string]any)
 		if !ok {
@@ -200,33 +344,45 @@ func (p serpbaseProvider) resolveGoogleLinks(ctx context.Context, base, key stri
 		link := asString(m["link"])
 		target := asString(m["url"])
 		reason := asString(m["reason"])
-		if link == "" || target == "" {
+		if link == "" {
 			continue
 		}
 		if reason != "" && reason != "resolved" {
+			reasons[link] = reason
+			continue
+		}
+		if target == "" {
+			reasons[link] = "missing_url"
 			continue
 		}
 		// Reject non-HTTP(S) targets from the resolver.
 		if !isHTTPLink(target) {
+			reasons[link] = "invalid_target"
 			continue
 		}
 		resolved[link] = target
 	}
-	if len(resolved) == 0 {
-		return rows
-	}
-	out := make(Rows, len(rows))
-	copy(out, rows)
-	for i := range out {
-		if target, ok := resolved[strings.TrimSpace(out[i].Link)]; ok {
-			out[i].Link = target
-		}
-	}
-	return out
+	return resolved, reasons, nil
 }
 
-// googleWrapperLinks returns up to serpbaseResolveMaxLinks unique Google
-// wrappers in row order.
+// serpbaseResolveBatches splits multi-link lists across at most four
+// concurrent requests. A single link intentionally uses only one request.
+func serpbaseResolveBatches(links []string) [][]string {
+	calls := len(links)
+	if calls > serpbaseResolveMaxParallel {
+		calls = serpbaseResolveMaxParallel
+	}
+	batches := make([][]string, 0, calls)
+	for i := 0; i < calls; i++ {
+		start := len(links) * i / calls
+		end := len(links) * (i + 1) / calls
+		batches = append(batches, links[start:end])
+	}
+	return batches
+}
+
+// googleWrapperLinks returns unique Google wrappers in row order.
+// Resolution itself is capped separately at serpbaseResolveMaxLinks.
 func googleWrapperLinks(rows Rows) []string {
 	seen := make(map[string]bool, len(rows))
 	links := make([]string, 0, len(rows))
@@ -237,9 +393,6 @@ func googleWrapperLinks(rows Rows) []string {
 		}
 		seen[link] = true
 		links = append(links, link)
-		if len(links) == serpbaseResolveMaxLinks {
-			break
-		}
 	}
 	return links
 }

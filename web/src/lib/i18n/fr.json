@@ -347,7 +347,163 @@
 			"resolve_google_links": {
 				"label": "Résoudre les liens Google",
 				"hint": "Développer les liens de résultat google.com/goto et /url via SerpBase /google/resolve (gratuit, jusqu’à 50 liens par recherche)."
+			},
+			"resolve_google_links_max_unresolved": {
+				"label": "Liens Google non résolus autorisés",
+				"hint": "Supprimer jusqu’à ce nombre de liens Google non résolus et renvoyer les autres résultats. 0 = échec pour tout lien non résolu."
+			},
+			"webz": {
+				"search_type": {
+					"label": "Type de recherche",
+					"hint": "Bascule entre les produits Webz.io : actualités, blogs, forums, avis, recherche sémantique d’actualités ou réponses d’actualités.",
+					"option": {
+						"news": "Actualités",
+						"blogs": "Blogs",
+						"forums": "Forums",
+						"reviews": "Avis",
+						"semantic_news": "Recherche sémantique d’actualités",
+						"news_answers": "Réponses d’actualités"
+					}
+				},
+				"sort": {
+					"label": "Tri",
+					"hint": "Ordre des résultats. Les valeurs disponibles dépendent du type de recherche.",
+					"option": {
+						"crawled": "Crawlé",
+						"relevancy": "Pertinence",
+						"published": "Date de publication",
+						"thread_published": "Publication du fil",
+						"updated": "Mis à jour",
+						"domain_rank": "Rang du domaine",
+						"performance_score": "Score de performance",
+						"replies_count": "Nombre de réponses",
+						"participants_count": "Nombre de participants",
+						"ord_in_thread": "Position dans le fil",
+						"rating": "Note",
+						"item_reviews_count": "Nombre d’avis de l’élément",
+						"item_reviewers_count": "Nombre de rédacteurs d’avis",
+						"item_domain_rank": "Rang du domaine de l’élément"
+					}
+				},
+				"order": {
+					"label": "Direction",
+					"hint": "Sens du tri ; Auto utilise la valeur par défaut de l’API.",
+					"option": {
+						"empty": "Auto",
+						"asc": "Croissant",
+						"desc": "Décroissant"
+					}
+				},
+				"window_days": {
+					"label": "Fenêtre de recherche (jours)",
+					"hint": "Début de la fenêtre de crawl ; 3 jours par défaut, 31 maximum (plus pour les actualités avec historique)."
+				},
+				"from": {
+					"label": "Décalage des résultats",
+					"hint": "Décalage pour les tris autres que crawled ; 0 commence à la première page."
+				},
+				"allow_news_history": {
+					"label": "Autoriser l’historique des actualités",
+					"hint": "Actualités uniquement : rechercher au-delà de 31 jours (coût en crédits plus élevé)."
+				},
+				"highlight": {
+					"label": "Surligner les correspondances",
+					"hint": "Utiliser highlightTitle/highlightText dans les résultats."
+				},
+				"include_syndicated": {
+					"label": "Inclure les contenus syndiqués",
+					"hint": "Actualités/blogs/forums : inclure les copies syndiquées."
+				},
+				"webz_reporter": {
+					"label": "Inclure Webz Reporter",
+					"hint": "Actualités/blogs/forums : inclure le contenu Webz Reporter."
+				},
+				"extra_query": {
+					"label": "Filtres de requête supplémentaires",
+					"hint": "Ajoutés à q, par ex. site:example.com ou rating:>=4."
+				},
+				"language": {
+					"label": "Filtre de langue",
+					"hint": "Par ex. english ; utilisé dans q ou les filtres sémantiques."
+				},
+				"country": {
+					"label": "Filtre de pays",
+					"hint": "Code ISO-2 (US, GB…) ; séparés par des virgules pour la recherche sémantique."
+				},
+				"score_gte": {
+					"label": "Score sémantique minimum",
+					"hint": "Recherche sémantique uniquement : 0–10 ; 0 désactive le seuil."
+				},
+				"score_lte": {
+					"label": "Score sémantique maximum",
+					"hint": "Recherche sémantique uniquement : borne supérieure facultative."
+				},
+				"published_from": {
+					"label": "Publié depuis",
+					"hint": "Recherche sémantique uniquement : AAAA-MM-JJ."
+				},
+				"published_to": {
+					"label": "Publié jusqu’à",
+					"hint": "Recherche sémantique uniquement : AAAA-MM-JJ."
+				},
+				"chunks_per_article": {
+					"label": "Plusieurs extraits par article",
+					"hint": "Recherche sémantique uniquement : autoriser plusieurs chunks d’un article."
+				},
+				"semantic_filters": {
+					"label": "Filtres sémantiques (JSON)",
+					"hint": "Objet JSON facultatif fusionné dans filters, par ex. {\"sentiment\":[\"negative\"]}."
+				},
+				"detailed_answer": {
+					"label": "Réponse détaillée",
+					"hint": "Réponses d’actualités uniquement : plus longue et plus coûteuse."
+				},
+				"accuracy_confidence": {
+					"label": "Confiance d’extraction des avis",
+					"hint": "Avis uniquement : high exclut les avis issus de RSS/génériques.",
+					"option": {
+						"normal": "Normale",
+						"high": "Élevée"
+					}
+				},
+				"max_rps": {
+					"label": "Requêtes max/s",
+					"hint": "Webz.io autorise environ une requête par seconde et par jeton."
+				},
+				"fatal_http": {
+					"label": "Codes HTTP fatals",
+					"hint": "Codes HTTP considérés comme des erreurs permanentes."
+				},
+				"retry_http_codes": {
+					"label": "Codes HTTP à réessayer",
+					"hint": "Codes HTTP réessayés avec backoff."
+				}
 			}
+		},
+		"driverHints": {
+			"webz": {
+				"0": "Le type de recherche bascule le produit Webz.io : actualités/blogs/forums (web ouvert), avis, recherche sémantique d’actualités ou réponse rédigée avec citations.",
+				"1": "Chaque type utilise un endpoint et un format de réponse différents ; les lignes sont normalisées en link/title/snippet.",
+				"2": "Les réponses d’actualités doivent être placées sur un nœud answer ; le texte apparaît dans le panneau de réponse et les lignes citées restent retournées.",
+				"3": "Webz.io autorise environ une requête par seconde et par jeton et facture des crédits par requête/page."
+			}
+		},
+		"formMode": "Formulaire",
+		"jsonMode": "JSON",
+		"credential": {
+			"api_key": "Clé API",
+			"cx": "ID du moteur de recherche (cx)",
+			"service_account_json": "JSON du compte de service",
+			"project_id": "ID du projet",
+			"engine_id": "ID du moteur",
+			"folder_id": "ID du dossier",
+			"login": "Identifiant",
+			"password": "Mot de passe",
+			"access_key_id": "ID de clé d’accès",
+			"secret_access_key": "Clé d’accès secrète",
+			"client_id": "ID client",
+			"client_secret": "Secret client",
+			"tenant_id": "ID du locataire"
 		}
 	},
 	"deadReason": {
@@ -456,7 +612,7 @@
 			"unofficialHint": "Les mises à jour sont vérifiées via un flux non officiel."
 		},
 		"about": {
-			"tagline": "Passerelle de recherche auto-hébergée pour Open WebUI, MCP et 41+ API de recherche",
+			"tagline": "Passerelle de recherche auto-hébergée pour Open WebUI, MCP et 42+ API de recherche",
 			"build": "Build",
 			"runtime": "Système",
 			"updates": "Mises à jour",

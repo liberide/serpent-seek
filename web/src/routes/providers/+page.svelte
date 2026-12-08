@@ -146,9 +146,41 @@
 	}
 
 	function paramText(key: string, field: 'label' | 'hint', fallback: string): string {
+		if (form.code) {
+			const scopedId = `providers.param.${form.code}.${key}.${field}`;
+			const scoped = t(scopedId);
+			if (scoped !== scopedId) return scoped;
+		}
 		const id = `providers.param.${key}.${field}`;
 		const translated = t(id);
 		return translated === id ? fallback : translated;
+	}
+
+	function optionKey(value: string): string {
+		return value.replace(/[^a-zA-Z0-9_]/g, '_') || 'empty';
+	}
+
+	function paramOptionLabel(key: string, option: ParamOption): string {
+		if (form.code) {
+			const scopedId = `providers.param.${form.code}.${key}.option.${optionKey(option.value)}`;
+			const scoped = t(scopedId);
+			if (scoped !== scopedId) return scoped;
+		}
+		const id = `providers.param.${key}.option.${optionKey(option.value)}`;
+		const translated = t(id);
+		return translated === id ? option.label : translated;
+	}
+
+	function driverHint(code: string, index: number, fallback: string): string {
+		const id = `providers.driverHints.${code}.${index}`;
+		const translated = t(id);
+		return translated === id ? fallback : translated;
+	}
+
+	function credentialLabel(key: string): string {
+		const id = `providers.credential.${key}`;
+		const translated = t(id);
+		return translated === id ? key : translated;
 	}
 
 	function paramLabel(field: ParamField): string {
@@ -473,7 +505,7 @@
 
 			{#each selectedSchema?.credentials ?? [] as field (field.key)}
 				<SecretField
-					label={field.key}
+					label={credentialLabel(field.key)}
 					multiline={field.multiline ?? false}
 					alreadySet={!!(editing?.credentials_set?.[field.key])}
 					bind:value={credentials[field.key]}
@@ -486,7 +518,7 @@
 					<span class="label mb-0">{t('providers.params')}</span>
 					<div class="flex gap-2">
 						<button class="btn px-2 py-0.5 text-xs" onclick={() => (rawJsonMode = !rawJsonMode)}>
-							{rawJsonMode ? 'Form' : 'JSON'}
+							{rawJsonMode ? t('providers.formMode') : t('providers.jsonMode')}
 						</button>
 						<button class="btn px-2 py-0.5 text-xs" onclick={resetParams}>{t('providers.resetJson')}</button>
 					</div>
@@ -515,7 +547,7 @@
 										</option>
 									{/if}
 									{#each field.options ?? [] as opt (opt.value)}
-										<option value={opt.value}>{opt.label}</option>
+										<option value={opt.value}>{paramOptionLabel(field.key, opt)}</option>
 									{/each}
 								</select>
 							{:else if field.type === 'boolean'}
@@ -540,6 +572,8 @@
 								<input
 									type={field.type === 'number' ? 'number' : 'text'}
 									class="input"
+									min={field.key === 'resolve_google_links_max_unresolved' ? 0 : undefined}
+									max={field.key === 'resolve_google_links_max_unresolved' ? 50 : undefined}
 									value={current}
 									required={field.required ?? false}
 									placeholder={paramHint(field)}
@@ -555,8 +589,8 @@
 
 				{#if selectedSchema?.hints?.length}
 					<div class="mt-2 rounded-lg border border-slate-800 bg-slate-950/60 p-2 text-[11px] text-slate-400">
-						{#each selectedSchema.hints as hint (hint)}
-							<p>• {hint}</p>
+						{#each selectedSchema.hints as hint, index (hint)}
+							<p>• {driverHint(selectedSchema.code, index, hint)}</p>
 						{/each}
 					</div>
 				{/if}

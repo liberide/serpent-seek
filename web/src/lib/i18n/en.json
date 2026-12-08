@@ -347,7 +347,163 @@
 			"resolve_google_links": {
 				"label": "Resolve Google links",
 				"hint": "Unwrap google.com/goto and /url result links via SerpBase /google/resolve (free, up to 50 links per search)."
+			},
+			"resolve_google_links_max_unresolved": {
+				"label": "Allowed unresolved Google links",
+				"hint": "Drop up to this many unresolved Google links and return the remaining results. 0 = fail on any unresolved link."
+			},
+			"webz": {
+				"search_type": {
+					"label": "Search type",
+					"hint": "Switch between Webz.io products: news, blogs, forums, reviews, semantic news search or news answers.",
+					"option": {
+						"news": "News",
+						"blogs": "Blogs",
+						"forums": "Forums",
+						"reviews": "Reviews",
+						"semantic_news": "News semantic search",
+						"news_answers": "News answers"
+					}
+				},
+				"sort": {
+					"label": "Sort",
+					"hint": "Result ordering. Available values depend on the search type.",
+					"option": {
+						"crawled": "Crawled",
+						"relevancy": "Relevancy",
+						"published": "Published",
+						"thread_published": "Thread published",
+						"updated": "Updated",
+						"domain_rank": "Domain rank",
+						"performance_score": "Performance score",
+						"replies_count": "Replies count",
+						"participants_count": "Participants count",
+						"ord_in_thread": "Position in thread",
+						"rating": "Rating",
+						"item_reviews_count": "Item review count",
+						"item_reviewers_count": "Item reviewer count",
+						"item_domain_rank": "Item domain rank"
+					}
+				},
+				"order": {
+					"label": "Order",
+					"hint": "Sort direction; Auto uses the API default.",
+					"option": {
+						"empty": "Auto",
+						"asc": "Ascending",
+						"desc": "Descending"
+					}
+				},
+				"window_days": {
+					"label": "Search window (days)",
+					"hint": "Start of the crawl window; 3 by default, up to 31 days (longer for news with history)."
+				},
+				"from": {
+					"label": "Result offset",
+					"hint": "Offset for non-crawled sorts; 0 starts at the first page."
+				},
+				"allow_news_history": {
+					"label": "Allow news history",
+					"hint": "News only: search deeper than 31 days (higher credit cost)."
+				},
+				"highlight": {
+					"label": "Highlight matches",
+					"hint": "Use highlightTitle/highlightText in result rows."
+				},
+				"include_syndicated": {
+					"label": "Include syndicated",
+					"hint": "News/blogs/forums: include syndicated copies."
+				},
+				"webz_reporter": {
+					"label": "Include Webz Reporter",
+					"hint": "News/blogs/forums: include Webz Reporter content."
+				},
+				"extra_query": {
+					"label": "Extra query filters",
+					"hint": "Appended to q, e.g. site:example.com or rating:>=4."
+				},
+				"language": {
+					"label": "Language filter",
+					"hint": "e.g. english; used in q or semantic filters."
+				},
+				"country": {
+					"label": "Country filter",
+					"hint": "ISO-2 code (US, GB…); comma-separated for semantic search."
+				},
+				"score_gte": {
+					"label": "Minimum semantic score",
+					"hint": "Semantic news only: 0-10; 0 disables the threshold."
+				},
+				"score_lte": {
+					"label": "Maximum semantic score",
+					"hint": "Semantic news only: optional upper score bound."
+				},
+				"published_from": {
+					"label": "Published from",
+					"hint": "Semantic news only: YYYY-MM-DD."
+				},
+				"published_to": {
+					"label": "Published to",
+					"hint": "Semantic news only: YYYY-MM-DD."
+				},
+				"chunks_per_article": {
+					"label": "Multiple chunks per article",
+					"hint": "Semantic news only: allow several chunks from one article."
+				},
+				"semantic_filters": {
+					"label": "Semantic filters (JSON)",
+					"hint": "Optional JSON object merged into filters, e.g. {\"sentiment\":[\"negative\"]}."
+				},
+				"detailed_answer": {
+					"label": "Detailed answer",
+					"hint": "News answers only: longer, more expensive answer."
+				},
+				"accuracy_confidence": {
+					"label": "Review extraction confidence",
+					"hint": "Reviews only: high excludes generic RSS/shallow-crawl reviews.",
+					"option": {
+						"normal": "Normal",
+						"high": "High"
+					}
+				},
+				"max_rps": {
+					"label": "Max requests/sec",
+					"hint": "Webz.io allows about one request per second per token."
+				},
+				"fatal_http": {
+					"label": "Fatal HTTP codes",
+					"hint": "HTTP codes treated as permanent failures."
+				},
+				"retry_http_codes": {
+					"label": "Retry HTTP codes",
+					"hint": "HTTP codes retried with backoff."
+				}
 			}
+		},
+		"driverHints": {
+			"webz": {
+				"0": "Search type switches the Webz.io product: news/blogs/forums (open web), reviews, semantic news search, or a written news answer with citations.",
+				"1": "Each type uses a different endpoint and response envelope; result rows are normalized to link/title/snippet.",
+				"2": "News answers should be placed on an answer-mode node; answer text is shown in the request answer panel and cited rows are still returned.",
+				"3": "Webz.io permits roughly one request per second per token and bills per request/page in credits."
+			}
+		},
+		"formMode": "Form",
+		"jsonMode": "JSON",
+		"credential": {
+			"api_key": "API key",
+			"cx": "Search engine ID (cx)",
+			"service_account_json": "Service account JSON",
+			"project_id": "Project ID",
+			"engine_id": "Engine ID",
+			"folder_id": "Folder ID",
+			"login": "Login",
+			"password": "Password",
+			"access_key_id": "Access key ID",
+			"secret_access_key": "Secret access key",
+			"client_id": "Client ID",
+			"client_secret": "Client secret",
+			"tenant_id": "Tenant ID"
 		}
 	},
 	"deadReason": {
@@ -456,7 +612,7 @@
 			"unofficialHint": "Updates are checked against a custom (non-official) release feed."
 		},
 		"about": {
-			"tagline": "Self-hosted search gateway for Open WebUI, MCP and 41+ search APIs",
+			"tagline": "Self-hosted search gateway for Open WebUI, MCP and 42+ search APIs",
 			"build": "Build",
 			"runtime": "System",
 			"updates": "Updates",

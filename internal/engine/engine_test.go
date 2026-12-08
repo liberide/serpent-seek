@@ -276,6 +276,19 @@ func TestProviderSearchTimeout(t *testing.T) {
 	}
 }
 
+func TestCapRetryAfter(t *testing.T) {
+	if got := capRetryAfter(120 * time.Second); got != 2*time.Minute {
+		t.Fatalf("explicit upstream pacing delay = %s, want 2m", got)
+	}
+	if got := capRetryAfter(3 * time.Minute); got != 2*time.Minute {
+		t.Fatalf("upstream retry delay cap = %s, want 2m", got)
+	}
+	node := store.ChainNode{RetryDelayMS: 60000, DelayPolicy: "fixed"}
+	if got := backoffDelay(&node, 0, true); got != 30*time.Second {
+		t.Fatalf("configured node backoff changed unexpectedly: %s", got)
+	}
+}
+
 func TestExecuteSuccessFirstNode(t *testing.T) {
 	provider := &scriptedProvider{code: "p_ok", results: []providers.Result{okResult()}}
 	h := newHarness(t, chainWith([]store.ChainNode{node("a", "p_ok")}, nil), provider)

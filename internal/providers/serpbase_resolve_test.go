@@ -3,9 +3,13 @@ package providers
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestSerpBaseResolvesGoogleLinks(t *testing.T) {
@@ -17,6 +21,7 @@ func TestSerpBaseResolvesGoogleLinks(t *testing.T) {
 		resolveCalls int
 		gotLinks     []string
 		gotKey       string
+		mu           sync.Mutex
 	)
 	mux := http.NewServeMux()
 	mux.HandleFunc("/google/search", func(w http.ResponseWriter, r *http.Request) {
@@ -27,21 +32,23 @@ func TestSerpBaseResolvesGoogleLinks(t *testing.T) {
 			`{"link":"` + gotoA + `","title":"A again","snippet":"S"}]}`))
 	})
 	mux.HandleFunc("/google/resolve", func(w http.ResponseWriter, r *http.Request) {
-		resolveCalls++
-		gotKey = r.Header.Get("X-API-Key")
 		var body struct {
 			Links []string `json:"links"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Errorf("decode resolve body: %v", err)
 		}
-		gotLinks = body.Links
-		_ = json.NewEncoder(w).Encode(map[string]any{
-			"resolved_links": []map[string]any{
-				{"link": gotoA, "url": "https://real.example/a", "reason": "resolved"},
-				{"link": urlC, "url": "https://real.example/c", "reason": "resolved"},
-			},
-		})
+		mu.Lock()
+		resolveCalls++
+		gotKey = r.Header.Get("X-API-Key")
+		gotLinks = append(gotLinks, body.Links...)
+		mu.Unlock()
+		targets := map[string]string{gotoA: "https://real.example/a", urlC: "https://real.example/c"}
+		items := make([]map[string]any, 0, len(body.Links))
+		for _, link := range body.Links {
+			items = append(items, map[string]any{"link": link, "url": targets[link], "reason": "resolved"})
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"resolved_links": items})
 	})
 	server := httptest.NewServer(mux)
 	defer server.Close()
@@ -52,15 +59,24 @@ func TestSerpBaseResolvesGoogleLinks(t *testing.T) {
 	if !res.OK || len(res.Rows) != 4 {
 		t.Fatalf("unexpected result: %+v", res)
 	}
-	if resolveCalls != 1 {
-		t.Fatalf("expected one resolve call, got %d", resolveCalls)
+	if resolveCalls != 2 {
+		t.Fatalf("expected two parallel resolve calls, got %d", resolveCalls)
 	}
 	if gotKey != "k" {
 		t.Fatalf("resolve must carry the api key, got %q", gotKey)
 	}
 	wantLinks := []string{gotoA, urlC}
-	if len(gotLinks) != len(wantLinks) || gotLinks[0] != wantLinks[0] || gotLinks[1] != wantLinks[1] {
+	if len(gotLinks) != len(wantLinks) {
 		t.Fatalf("only unique Google wrappers must be sent, got %#v", gotLinks)
+	}
+	for _, want := range wantLinks {
+		found := false
+		for _, got := range gotLinks {
+			found = found || got == want
+		}
+		if !found {
+			t.Errorf("wrapper %q was not sent; got %#v", want, gotLinks)
+		}
 	}
 	if res.Rows[0].Link != "https://real.example/a" || res.Rows[2].Link != "https://real.example/c" {
 		t.Fatalf("wrapper links were not resolved: %+v", res.Rows)
@@ -70,6 +86,78 @@ func TestSerpBaseResolvesGoogleLinks(t *testing.T) {
 	}
 	if res.Rows[3].Link != "https://real.example/a" {
 		t.Fatalf("duplicate wrapper must be resolved too: %+v", res.Rows[3])
+	}
+}
+
+func TestSerpBaseResolvesGoogleLinksInParallel(t *testing.T) {
+	const linkCount = 12
+	links := make([]string, linkCount)
+	targets := make(map[string]string, linkCount)
+	organic := make([]map[string]any, linkCount)
+	for i := 0; i < linkCount; i++ {
+		link := fmt.Sprintf("https://www.google.com/goto?url=opaque-%02d", i)
+		links[i] = link
+		targets[link] = fmt.Sprintf("https://real.example/%02d", i)
+		organic[i] = map[string]any{"link": link, "title": fmt.Sprintf("Result %02d", i)}
+	}
+
+	var resolveCalls atomic.Int32
+	arrived := make(chan struct{}, serpbaseResolveMaxParallel)
+	release := make(chan struct{})
+	mux := http.NewServeMux()
+	mux.HandleFunc("/google/search", func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]any{"status": 0, "organic": organic})
+	})
+	mux.HandleFunc("/google/resolve", func(w http.ResponseWriter, r *http.Request) {
+		resolveCalls.Add(1)
+		arrived <- struct{}{}
+		<-release
+		var body struct {
+			Links []string `json:"links"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		items := make([]map[string]any, 0, len(body.Links))
+		for _, link := range body.Links {
+			items = append(items, map[string]any{"link": link, "url": targets[link], "reason": "resolved"})
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"status": 0, "resolved_links": items})
+	})
+	server := httptest.NewServer(mux)
+	defer server.Close()
+
+	p := serpbaseProvider{http: testClient()}
+	done := make(chan Result, 1)
+	go func() {
+		done <- p.Search(context.Background(), Query{Text: "x", Count: linkCount}, Credentials{"api_key": "k"},
+			Params{"base_url": server.URL, "resolve_google_links": "true"})
+	}()
+
+	// Two handlers waiting at the barrier prove that batches really overlap.
+	for i := 0; i < 2; i++ {
+		select {
+		case <-arrived:
+		case <-time.After(2 * time.Second):
+			close(release)
+			<-done
+			t.Fatal("resolver batches did not run in parallel")
+		}
+	}
+	close(release)
+	res := <-done
+
+	if !res.OK || len(res.Rows) != linkCount {
+		t.Fatalf("unexpected result: %+v", res)
+	}
+	if got := resolveCalls.Load(); got != serpbaseResolveMaxParallel {
+		t.Fatalf("expected %d balanced parallel calls, got %d", serpbaseResolveMaxParallel, got)
+	}
+	for i, row := range res.Rows {
+		if want := targets[links[i]]; row.Link != want {
+			t.Errorf("row %d link = %q, want %q", i, row.Link, want)
+		}
 	}
 }
 
@@ -98,11 +186,103 @@ func TestSerpBaseResolveGoogleLinksDisabled(t *testing.T) {
 	}
 }
 
-func TestSerpBaseResolveGoogleLinksBestEffort(t *testing.T) {
-	const wrapper = "https://www.google.com/goto?url=https%3A%2F%2Freal.example%2Fa"
+func TestSerpBaseResolveGoogleLinksMaxUnresolved(t *testing.T) {
+	const (
+		resolvedWrapper = "https://www.google.com/goto?url=resolved"
+		failedGoto      = "https://www.google.com/goto?url=failed-goto"
+		failedURL       = "https://www.google.com/url?q=failed-url"
+		directLink      = "https://direct.example/keep"
+		resolvedLink    = "https://real.example/resolved"
+	)
+	organic := []map[string]any{
+		{"link": resolvedWrapper, "title": "Resolved"},
+		{"link": failedGoto, "title": "Drop goto"},
+		{"link": directLink, "title": "Direct"},
+		{"link": failedURL, "title": "Drop url"},
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/google/search", func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]any{"status": 0, "organic": organic})
+	})
+	mux.HandleFunc("/google/resolve", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Links []string `json:"links"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		items := make([]map[string]any, 0, len(body.Links))
+		for _, link := range body.Links {
+			if link == resolvedWrapper {
+				items = append(items, map[string]any{"link": link, "url": resolvedLink, "reason": "resolved"})
+			} else {
+				items = append(items, map[string]any{"link": link, "reason": "challenge"})
+			}
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"status": 0, "resolved_links": items})
+	})
+	server := httptest.NewServer(mux)
+	defer server.Close()
+
 	tests := []struct {
 		name    string
-		handler http.HandlerFunc
+		value   string
+		wantOK  bool
+		wantRow int
+	}{
+		{name: "default zero", value: "", wantOK: false},
+		{name: "below limit", value: "1", wantOK: false},
+		{name: "at limit drops wrappers", value: "2", wantOK: true, wantRow: 2},
+		{name: "negative means zero", value: "-3", wantOK: false},
+		{name: "invalid means zero", value: "junk", wantOK: false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			p := serpbaseProvider{http: testClient()}
+			res := p.Search(context.Background(), Query{Text: "x", Count: 4}, Credentials{"api_key": "k"},
+				Params{"base_url": server.URL, "resolve_google_links_max_unresolved": tc.value})
+			if res.OK != tc.wantOK {
+				t.Fatalf("OK = %v, want %v; result: %+v", res.OK, tc.wantOK, res)
+			}
+			if !tc.wantOK {
+				if len(res.Rows) != 0 || res.Error == "" {
+					t.Fatalf("failed resolution must return an explicit error without rows: %+v", res)
+				}
+				return
+			}
+			if len(res.Rows) != tc.wantRow {
+				t.Fatalf("rows = %d, want %d: %+v", len(res.Rows), tc.wantRow, res.Rows)
+			}
+			if res.Rows[0].Link != resolvedLink || res.Rows[1].Link != directLink {
+				t.Fatalf("only resolved and direct rows must remain: %+v", res.Rows)
+			}
+		})
+	}
+}
+
+func TestSerpBaseResolveMaxUnresolved(t *testing.T) {
+	tests := []struct {
+		value string
+		want  int
+	}{
+		{value: "", want: 0},
+		{value: "0", want: 0},
+		{value: "2", want: 2},
+		{value: "-1", want: 0},
+		{value: "junk", want: 0},
+		{value: "999", want: serpbaseResolveMaxLinks},
+	}
+	for _, tc := range tests {
+		if got := serpbaseResolveMaxUnresolved(Params{"resolve_google_links_max_unresolved": tc.value}); got != tc.want {
+			t.Errorf("limit %q = %d, want %d", tc.value, got, tc.want)
+		}
+	}
+}
+
+func TestSerpBaseResolveGoogleLinksFailureIsExplicit(t *testing.T) {
+	const wrapper = "https://www.google.com/goto?url=https%3A%2F%2Freal.example%2Fa"
+	tests := []struct {
+		name             string
+		handler          http.HandlerFunc
+		wantRetryAfterMS int
 	}{
 		{
 			name: "http error",
@@ -125,6 +305,17 @@ func TestSerpBaseResolveGoogleLinksBestEffort(t *testing.T) {
 					},
 				})
 			},
+		},
+		{
+			name: "paced over budget",
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				_ = json.NewEncoder(w).Encode(map[string]any{
+					"resolved_links": []map[string]any{
+						{"link": wrapper, "reason": "paced_over_budget"},
+					},
+				})
+			},
+			wantRetryAfterMS: serpbasePacedRetryAfterMS,
 		},
 		{
 			name: "missing url",
@@ -164,8 +355,11 @@ func TestSerpBaseResolveGoogleLinksBestEffort(t *testing.T) {
 			p := serpbaseProvider{http: testClient()}
 			res := p.Search(context.Background(), Query{Text: "x", Count: 1}, Credentials{"api_key": "k"},
 				Params{"base_url": server.URL})
-			if !res.OK || len(res.Rows) != 1 || res.Rows[0].Link != wrapper {
-				t.Fatalf("resolution failure must keep the original row: %+v", res)
+			if res.OK || len(res.Rows) != 0 || res.Error == "" {
+				t.Fatalf("resolution failure must be explicit and return no wrapped rows: %+v", res)
+			}
+			if res.RetryAfterMS != tc.wantRetryAfterMS {
+				t.Fatalf("RetryAfterMS = %d, want %d; result: %+v", res.RetryAfterMS, tc.wantRetryAfterMS, res)
 			}
 			if resolveCalls != 1 {
 				t.Fatalf("expected one resolve attempt, got %d", resolveCalls)

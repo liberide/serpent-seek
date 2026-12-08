@@ -556,7 +556,7 @@ func honorRetryAfter(ctx context.Context, r providers.Result) {
 	if r.RetryAfterMS <= 0 {
 		return
 	}
-	sleepCtx(ctx, capDelay(time.Duration(r.RetryAfterMS)*time.Millisecond))
+	sleepCtx(ctx, capRetryAfter(time.Duration(r.RetryAfterMS)*time.Millisecond))
 }
 
 // resolveNode prepares one node for execution and decides whether it is
@@ -700,7 +700,7 @@ func (e *Engine) execNode(ctx context.Context, rc *runContext, ws *walkState, id
 		delay := time.Duration(0)
 		if willSleep {
 			delay = backoffDelay(node, attempt, true)
-			if ra := capDelay(time.Duration(result.RetryAfterMS) * time.Millisecond); ra > delay {
+			if ra := capRetryAfter(time.Duration(result.RetryAfterMS) * time.Millisecond); ra > delay {
 				delay = ra
 			}
 		}
@@ -1509,6 +1509,20 @@ func backoffDelay(node *store.ChainNode, attempt int, sameProvider bool) time.Du
 
 func capDelay(d time.Duration) time.Duration {
 	const max = 30 * time.Second
+	if d < 0 {
+		return 0
+	}
+	if d > max {
+		return max
+	}
+	return d
+}
+
+// capRetryAfter separately bounds explicit upstream backoff. It must allow
+// SerpBase's documented two-minute pacing delay; the shorter capDelay remains
+// in effect for locally configured node backoff.
+func capRetryAfter(d time.Duration) time.Duration {
+	const max = 2 * time.Minute
 	if d < 0 {
 		return 0
 	}

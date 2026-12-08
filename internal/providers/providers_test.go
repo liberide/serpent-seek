@@ -348,7 +348,7 @@ func TestGoogleCSEForbidden(t *testing.T) {
 
 func TestRegistry(t *testing.T) {
 	reg := NewRegistry(testClient())
-	for _, code := range []string{"apiserpent", "serpbase", "searxng", "yandex", "yandex_gen", "google", "google_vertex", "google_cse", "vertex_search", "pubmed", "kendra"} {
+	for _, code := range []string{"apiserpent", "serpbase", "searxng", "yandex", "yandex_gen", "google", "google_vertex", "google_cse", "vertex_search", "pubmed", "kendra", "webz"} {
 		if _, ok := reg.Get(code); !ok {
 			t.Fatalf("provider %q is not registered", code)
 		}

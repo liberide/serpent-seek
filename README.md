@@ -1,4 +1,4 @@
-# 🐍 SerpentSeek — self-hosted search gateway for Open WebUI, MCP & 41+ search APIs
+# 🐍 SerpentSeek — self-hosted search gateway for Open WebUI, MCP & 42+ search APIs
 
 **English** | [Русский](README.ru.md "README по-русски") | [Polski](README.pl.md "Czytaj po polsku") | [Deutsch](README.de.md "Auf Deutsch lesen") | [Français](README.fr.md "Lire en français") | [日本語](README.ja.md "日本語で読む") | [中文](README.zh.md "阅读中文版")
 
@@ -7,12 +7,12 @@
 [![CI](https://github.com/liberide/serpent-seek/actions/workflows/ci.yml/badge.svg)](https://github.com/liberide/serpent-seek/actions/workflows/ci.yml "CI: build, vet, tests")
 [![Docker — single container](https://img.shields.io/badge/docker-single_container-2496ED?logo=docker&logoColor=white)](Dockerfile "Ships as a single Docker container")
 [![OpenAPI 3.1](https://img.shields.io/badge/API-OpenAPI_3.1-6BA539)](api/openapi.yaml "OpenAPI 3.1 specification")
-[![41 search providers](https://img.shields.io/badge/built--in_search_providers-41-orange)](#providers "41 built-in search provider drivers")
+[![42 search providers](https://img.shields.io/badge/built--in_search_providers-42-orange)](#providers "42 built-in search provider drivers")
 
 **SerpentSeek** is an open-source, **self-hosted search gateway** — a unified
 web-search API (metasearch proxy) written in Go with a multilingual web admin
 UI built for **Open WebUI**. Every query runs through configurable chains of
-**41 built-in search providers** (SearXNG, Brave, Google Vertex AI Search /
+**42 built-in search providers** (SearXNG, Brave, Google Vertex AI Search /
 Grounding, Yandex, SerpApi, Serper, DataForSEO, Exa, Tavily, Kagi, Perplexity
 and more), designed in a visual node-and-edge editor. Built in: request history
 with live tracing (SSE), API keys and Passkeys (WebAuthn), an **MCP search
@@ -34,7 +34,7 @@ liable for such charges or any other material damage (GPLv3 §§15–16, details
 
 ## Key features
 
-* 🔎 **One endpoint for 41 search providers** — web/SERP (SearXNG, Brave,
+* 🔎 **One endpoint for 42 search providers** — web/SERP (SearXNG, Brave,
   Google, Yandex, SerpApi…), AI/neural (Exa, Tavily, Perplexity, Kagi…),
   academic (OpenAlex, PubMed, Crossref, Semantic Scholar…) and enterprise
   (Azure AI Search, Vertex AI Search, Vectara…)
@@ -201,6 +201,7 @@ Full list of built-in search drivers. Credentials are write-only and set per ins
 | `mojeek` | Mojeek | `api_key` | key sent in the query string |
 | `marginalia` | Marginalia | `api_key` | public key is rate-limited (503 retryable) |
 | `hn` | Hacker News (Algolia) | — | no key required |
+| `webz` | Webz.io | `api_key` | `search_type` switches news/blogs/forums, reviews, semantic news search or news answers; window, sorting, filters and answer mode configurable |
 
 ### AI / neural search
 

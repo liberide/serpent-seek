@@ -4,6 +4,33 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.5] - 2026-11-08
+
+### Added
+- **Webz.io provider** (`webz`): one configurable driver with a `search_type`
+  selector for News, Blogs, Forums, Reviews, semantic News Search and News
+  Answers. The setting switches the upstream endpoint and response parser, so a
+  single provider instance can be repointed without recreating it. Includes
+  window/sort/offset settings, language and country filters, review confidence,
+  semantic score/date/JSON filters, answer mode, and a one-request-per-second
+  default rate limit.
+- **Configurable SerpBase unresolved-link tolerance**:
+  `resolve_google_links_max_unresolved` (default `0`) drops up to the
+  configured number of unresolved unique Google wrappers and returns the
+  remaining direct/resolved results. Exceeding the limit fails the attempt;
+  `0` preserves strict all-or-error behaviour. Localized in all seven UI
+  languages.
+
+### Fixed
+- Multi-link SerpBase result sets are split into up to four balanced
+  `/google/resolve` requests running concurrently. Any wrapper left unresolved
+  above the configured drop limit fails the attempt with a per-reason summary
+  instead of being returned as a successful result. Wrappers beyond the
+  50-link resolver budget are accounted for as well.
+- `paced_over_budget` carries SerpBase's two-minute retry delay. Explicit
+  upstream retry delays have a separate two-minute cap; locally configured
+  node backoff remains capped at 30 seconds.
+
 ## [1.1.4] - 2026-11-08
 
 ### Fixed
