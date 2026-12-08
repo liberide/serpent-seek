@@ -347,7 +347,163 @@
 			"resolve_google_links": {
 				"label": "Google リンクを展開",
 				"hint": "SerpBase /google/resolve で google.com/goto と /url の検索結果リンクを展開します（無料、検索あたり最大 50 リンク）。"
+			},
+			"resolve_google_links_max_unresolved": {
+				"label": "未解決の Google リンクの許容数",
+				"hint": "指定した数まで未解決の Google リンクを削除し、残りの結果を返します。0 = 未解決のリンクが1件でもエラーになります。"
+			},
+			"webz": {
+				"search_type": {
+					"label": "検索タイプ",
+					"hint": "Webz.io の製品を切り替えます：ニュース、ブログ、フォーラム、レビュー、セマンティックニュース検索、ニュース回答。",
+					"option": {
+						"news": "ニュース",
+						"blogs": "ブログ",
+						"forums": "フォーラム",
+						"reviews": "レビュー",
+						"semantic_news": "セマンティックニュース検索",
+						"news_answers": "ニュース回答"
+					}
+				},
+				"sort": {
+					"label": "並び順",
+					"hint": "結果の並び順。選択できる値は検索タイプによって異なります。",
+					"option": {
+						"crawled": "クロール順",
+						"relevancy": "関連度",
+						"published": "公開日",
+						"thread_published": "スレッド公開日",
+						"updated": "更新日",
+						"domain_rank": "ドメインランク",
+						"performance_score": "パフォーマンススコア",
+						"replies_count": "返信数",
+						"participants_count": "参加者数",
+						"ord_in_thread": "スレッド内の位置",
+						"rating": "評価",
+						"item_reviews_count": "対象のレビュー数",
+						"item_reviewers_count": "対象のレビュー投稿者数",
+						"item_domain_rank": "対象ドメインランク"
+					}
+				},
+				"order": {
+					"label": "方向",
+					"hint": "並び順の方向。自動は API の既定値を使用します。",
+					"option": {
+						"empty": "自動",
+						"asc": "昇順",
+						"desc": "降順"
+					}
+				},
+				"window_days": {
+					"label": "検索期間（日）",
+					"hint": "クロール期間の開始。既定は3日、最大31日（履歴有効時のニュースはより長く可能）。"
+				},
+				"from": {
+					"label": "結果オフセット",
+					"hint": "crawled 以外の並び替え用オフセット。0 で先頭ページ。"
+				},
+				"allow_news_history": {
+					"label": "ニュース履歴を許可",
+					"hint": "ニュースのみ：31日より前を検索（クレジット消費が増えます）。"
+				},
+				"highlight": {
+					"label": "一致箇所を強調",
+					"hint": "結果行に highlightTitle/highlightText を使用します。"
+				},
+				"include_syndicated": {
+					"label": "シンジケートを含める",
+					"hint": "ニュース/ブログ/フォーラム：シンジケート版を含めます。"
+				},
+				"webz_reporter": {
+					"label": "Webz Reporter を含める",
+					"hint": "ニュース/ブログ/フォーラム：Webz Reporter のコンテンツを含めます。"
+				},
+				"extra_query": {
+					"label": "追加クエリフィルター",
+					"hint": "q に追加します。例：site:example.com や rating:>=4。"
+				},
+				"language": {
+					"label": "言語フィルター",
+					"hint": "例：english。q またはセマンティックフィルターで使用します。"
+				},
+				"country": {
+					"label": "国フィルター",
+					"hint": "ISO-2 コード（US、GB…）。セマンティック検索ではカンマ区切り。"
+				},
+				"score_gte": {
+					"label": "最小セマンティックスコア",
+					"hint": "セマンティックニュースのみ：0～10。0 でしきい値を無効化。"
+				},
+				"score_lte": {
+					"label": "最大セマンティックスコア",
+					"hint": "セマンティックニュースのみ：任意の上限。"
+				},
+				"published_from": {
+					"label": "公開日 From",
+					"hint": "セマンティックニュースのみ：YYYY-MM-DD。"
+				},
+				"published_to": {
+					"label": "公開日 To",
+					"hint": "セマンティックニュースのみ：YYYY-MM-DD。"
+				},
+				"chunks_per_article": {
+					"label": "記事ごとに複数チャンク",
+					"hint": "セマンティックニュースのみ：1記事から複数チャンクを許可。"
+				},
+				"semantic_filters": {
+					"label": "セマンティックフィルター（JSON）",
+					"hint": "filters にマージする任意の JSON オブジェクト。例：{\"sentiment\":[\"negative\"]}。"
+				},
+				"detailed_answer": {
+					"label": "詳細回答",
+					"hint": "ニュース回答のみ：より長く高コストな回答。"
+				},
+				"accuracy_confidence": {
+					"label": "レビュー抽出の信頼度",
+					"hint": "レビューのみ：high は汎用 RSS/浅いクロール由来のレビューを除外。",
+					"option": {
+						"normal": "通常",
+						"high": "高"
+					}
+				},
+				"max_rps": {
+					"label": "最大リクエスト/秒",
+					"hint": "Webz.io はトークンあたり約1リクエスト/秒です。"
+				},
+				"fatal_http": {
+					"label": "致命的な HTTP コード",
+					"hint": "恒久的な失敗として扱う HTTP コード。"
+				},
+				"retry_http_codes": {
+					"label": "再試行する HTTP コード",
+					"hint": "バックオフして再試行する HTTP コード。"
+				}
 			}
+		},
+		"driverHints": {
+			"webz": {
+				"0": "検索タイプは Webz.io の製品を切り替えます：ニュース/ブログ/フォーラム（オープンウェブ）、レビュー、セマンティックニュース検索、引用付きのニュース回答。",
+				"1": "タイプごとにエンドポイントとレスポンス形式が異なります。結果行は link/title/snippet に正規化されます。",
+				"2": "ニュース回答は answer ノードに配置してください。回答テキストは回答パネルに表示され、引用行も返されます。",
+				"3": "Webz.io はトークンあたり約1リクエスト/秒で、リクエスト/ページごとにクレジットを消費します。"
+			}
+		},
+		"formMode": "フォーム",
+		"jsonMode": "JSON",
+		"credential": {
+			"api_key": "API キー",
+			"cx": "検索エンジン ID (cx)",
+			"service_account_json": "サービスアカウント JSON",
+			"project_id": "プロジェクト ID",
+			"engine_id": "エンジン ID",
+			"folder_id": "フォルダ ID",
+			"login": "ログイン",
+			"password": "パスワード",
+			"access_key_id": "アクセスキー ID",
+			"secret_access_key": "シークレットアクセスキー",
+			"client_id": "クライアント ID",
+			"client_secret": "クライアントシークレット",
+			"tenant_id": "テナント ID"
 		}
 	},
 	"deadReason": {
@@ -456,7 +612,7 @@
 			"unofficialHint": "更新はカスタム（非公式）のリリースフィードに対してチェックされます。"
 		},
 		"about": {
-			"tagline": "Open WebUI、MCP、41以上の検索API向けのセルフホスト型検索ゲートウェイ",
+			"tagline": "Open WebUI、MCP、42以上の検索API向けのセルフホスト型検索ゲートウェイ",
 			"build": "ビルド",
 			"runtime": "システム",
 			"updates": "更新",

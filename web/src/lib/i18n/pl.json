@@ -347,7 +347,163 @@
 			"resolve_google_links": {
 				"label": "Rozwijaj linki Google",
 				"hint": "Rozwijaj linki wyników google.com/goto i /url przez SerpBase /google/resolve (bezpłatnie, do 50 linków na wyszukiwanie)."
+			},
+			"resolve_google_links_max_unresolved": {
+				"label": "Dozwolona liczba nierozwiniętych linków Google",
+				"hint": "Odrzucaj maksymalnie tyle nierozwiniętych linków Google i zwracaj pozostałe wyniki. 0 = błąd przy każdym nierozwiniętym linku."
+			},
+			"webz": {
+				"search_type": {
+					"label": "Typ wyszukiwania",
+					"hint": "Przełącza produkty Webz.io: newsy, blogi, fora, opinie, wyszukiwanie semantyczne newsów lub odpowiedzi na newsy.",
+					"option": {
+						"news": "Newsy",
+						"blogs": "Blogi",
+						"forums": "Fora",
+						"reviews": "Opinie",
+						"semantic_news": "Semantyczne wyszukiwanie newsów",
+						"news_answers": "Odpowiedzi na newsy"
+					}
+				},
+				"sort": {
+					"label": "Sortowanie",
+					"hint": "Kolejność wyników. Dostępne wartości zależą od typu wyszukiwania.",
+					"option": {
+						"crawled": "Indeksowanie",
+						"relevancy": "Trafność",
+						"published": "Data publikacji",
+						"thread_published": "Data publikacji wątku",
+						"updated": "Zaktualizowano",
+						"domain_rank": "Ranga domeny",
+						"performance_score": "Wynik wydajności",
+						"replies_count": "Liczba odpowiedzi",
+						"participants_count": "Liczba uczestników",
+						"ord_in_thread": "Pozycja w wątku",
+						"rating": "Ocena",
+						"item_reviews_count": "Liczba opinii obiektu",
+						"item_reviewers_count": "Liczba autorów opinii",
+						"item_domain_rank": "Ranga domeny obiektu"
+					}
+				},
+				"order": {
+					"label": "Kierunek",
+					"hint": "Kierunek sortowania; Auto używa domyślnej wartości API.",
+					"option": {
+						"empty": "Auto",
+						"asc": "Rosnąco",
+						"desc": "Malejąco"
+					}
+				},
+				"window_days": {
+					"label": "Okno wyszukiwania (dni)",
+					"hint": "Początek okna indeksowania; domyślnie 3 dni, maksymalnie 31 (dłużej dla newsów z historią)."
+				},
+				"from": {
+					"label": "Przesunięcie wyników",
+					"hint": "Przesunięcie dla sortowań innych niż crawled; 0 to pierwsza strona."
+				},
+				"allow_news_history": {
+					"label": "Zezwalaj na historię newsów",
+					"hint": "Tylko newsy: szukaj głębiej niż 31 dni (wyższy koszt kredytów)."
+				},
+				"highlight": {
+					"label": "Podświetl dopasowania",
+					"hint": "Używaj highlightTitle/highlightText w wynikach."
+				},
+				"include_syndicated": {
+					"label": "Uwzględnij syndykowane",
+					"hint": "Newsy/blogi/fora: uwzględnij kopie syndykowane."
+				},
+				"webz_reporter": {
+					"label": "Uwzględnij Webz Reporter",
+					"hint": "Newsy/blogi/fora: uwzględnij treści Webz Reporter."
+				},
+				"extra_query": {
+					"label": "Dodatkowe filtry zapytania",
+					"hint": "Dopisywane do q, np. site:example.com lub rating:>=4."
+				},
+				"language": {
+					"label": "Filtr języka",
+					"hint": "Np. english; używany w q lub filtrach semantycznych."
+				},
+				"country": {
+					"label": "Filtr kraju",
+					"hint": "Kod ISO-2 (US, GB…); w wyszukiwaniu semantycznym oddzielone przecinkami."
+				},
+				"score_gte": {
+					"label": "Minimalny wynik semantyczny",
+					"hint": "Tylko wyszukiwanie semantyczne: 0–10; 0 wyłącza próg."
+				},
+				"score_lte": {
+					"label": "Maksymalny wynik semantyczny",
+					"hint": "Tylko wyszukiwanie semantyczne: opcjonalny górny limit."
+				},
+				"published_from": {
+					"label": "Opublikowano od",
+					"hint": "Tylko wyszukiwanie semantyczne: YYYY-MM-DD."
+				},
+				"published_to": {
+					"label": "Opublikowano do",
+					"hint": "Tylko wyszukiwanie semantyczne: YYYY-MM-DD."
+				},
+				"chunks_per_article": {
+					"label": "Wiele fragmentów na artykuł",
+					"hint": "Tylko wyszukiwanie semantyczne: pozwól na wiele chunków z jednego artykułu."
+				},
+				"semantic_filters": {
+					"label": "Filtry semantyczne (JSON)",
+					"hint": "Opcjonalny obiekt JSON scalany z filters, np. {\"sentiment\":[\"negative\"]}."
+				},
+				"detailed_answer": {
+					"label": "Szczegółowa odpowiedź",
+					"hint": "Tylko odpowiedzi na newsy: dłuższa i droższa."
+				},
+				"accuracy_confidence": {
+					"label": "Pewność ekstrakcji opinii",
+					"hint": "Tylko opinie: high wyklucza opinie z ogólnych RSS/płytkiego crawlu.",
+					"option": {
+						"normal": "Normalna",
+						"high": "Wysoka"
+					}
+				},
+				"max_rps": {
+					"label": "Maks. żądań/s",
+					"hint": "Webz.io pozwala na około jedno żądanie na sekundę na token."
+				},
+				"fatal_http": {
+					"label": "Krytyczne kody HTTP",
+					"hint": "Kody HTTP traktowane jako trwałe błędy."
+				},
+				"retry_http_codes": {
+					"label": "Kody HTTP do ponowienia",
+					"hint": "Kody HTTP ponawiane z backoffem."
+				}
 			}
+		},
+		"driverHints": {
+			"webz": {
+				"0": "Typ wyszukiwania przełącza produkt Webz.io: newsy/blogi/fora (otwarty web), opinie, wyszukiwanie semantyczne newsów lub pisemną odpowiedź na newsy z cytatami.",
+				"1": "Każdy typ używa innego endpointu i formatu odpowiedzi; wiersze wyników są normalizowane do link/title/snippet.",
+				"2": "Odpowiedzi na newsy najlepiej umieszczać na węźle answer; tekst odpowiedzi trafia do panelu odpowiedzi, a cytowane wiersze nadal są zwracane.",
+				"3": "Webz.io pozwala na około jedno żądanie na sekundę na token i rozlicza kredyty za żądanie/stronę."
+			}
+		},
+		"formMode": "Formularz",
+		"jsonMode": "JSON",
+		"credential": {
+			"api_key": "Klucz API",
+			"cx": "ID wyszukiwarki (cx)",
+			"service_account_json": "JSON konta usługi",
+			"project_id": "ID projektu",
+			"engine_id": "ID silnika",
+			"folder_id": "ID folderu",
+			"login": "Login",
+			"password": "Hasło",
+			"access_key_id": "ID klucza dostępu",
+			"secret_access_key": "Tajny klucz dostępu",
+			"client_id": "ID klienta",
+			"client_secret": "Sekret klienta",
+			"tenant_id": "ID dzierżawcy"
 		}
 	},
 	"deadReason": {
@@ -456,7 +612,7 @@
 			"unofficialHint": "Aktualizacje sprawdzane są w nieoficjalnym źródle."
 		},
 		"about": {
-			"tagline": "Samodzielnie hostowana brama wyszukiwania dla Open WebUI, MCP i 41+ API",
+			"tagline": "Samodzielnie hostowana brama wyszukiwania dla Open WebUI, MCP i 42+ API",
 			"build": "Kompilacja",
 			"runtime": "System",
 			"updates": "Aktualizacje",

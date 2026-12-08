@@ -1,4 +1,4 @@
-# 🐍 SerpentSeek — поисковый шлюз (self-hosted) для Open WebUI, MCP и 41+ поисковых API
+# 🐍 SerpentSeek — поисковый шлюз (self-hosted) для Open WebUI, MCP и 42+ поисковых API
 
 [English](README.md "Read in English") | **Русский** | [Polski](README.pl.md "Czytaj po polsku") | [Deutsch](README.de.md "Auf Deutsch lesen") | [Français](README.fr.md "Lire en français") | [日本語](README.ja.md "日本語で読む") | [中文](README.zh.md "阅读中文版")
 
@@ -7,11 +7,11 @@
 [![CI](https://github.com/liberide/serpent-seek/actions/workflows/ci.yml/badge.svg)](https://github.com/liberide/serpent-seek/actions/workflows/ci.yml "CI: сборка, vet, тесты")
 [![Docker — single container](https://img.shields.io/badge/docker-single_container-2496ED?logo=docker&logoColor=white)](Dockerfile "Всё в одном Docker-контейнере")
 [![OpenAPI 3.1](https://img.shields.io/badge/API-OpenAPI_3.1-6BA539)](api/openapi.yaml "Спецификация OpenAPI 3.1")
-[![41 search providers](https://img.shields.io/badge/built--in_search_providers-41-orange)](#провайдеры "41 встроенных поисковых провайдеров")
+[![42 search providers](https://img.shields.io/badge/built--in_search_providers-42-orange)](#провайдеры "42 встроенных поисковых провайдеров")
 
 **SerpentSeek** — open-source «**поисковый шлюз**» (self-hosted): единый
 API веб-поиска (метапоисковый прокси) на Go с мультиязычной веб-админкой для
-**Open WebUI**. Каждый запрос проходит через настраиваемые цепочки из **41
+**Open WebUI**. Каждый запрос проходит через настраиваемые цепочки из **42
 встроенного поискового провайдера** (SearXNG, Brave, Google Vertex AI Search /
 Grounding, Yandex, SerpApi, Serper, DataForSEO, Exa, Tavily, Kagi, Perplexity и
 др.), собранные в визуальном редакторе нод и стрелок. Внутри: история запросов
@@ -32,7 +32,7 @@ Grounding, Yandex, SerpApi, Serper, DataForSEO, Exa, Tavily, Kagi, Perplexity и
 
 ## Возможности
 
-* 🔎 **Один эндпоинт для 41 провайдера** — веб/SERP (SearXNG, Brave, Google,
+* 🔎 **Один эндпоинт для 42 провайдера** — веб/SERP (SearXNG, Brave, Google,
   Yandex, SerpApi…), нейропоиск (Exa, Tavily, Perplexity, Kagi…), академический
   (OpenAlex, PubMed, Crossref, Semantic Scholar…) и корпоративный (Azure AI
   Search, Vertex AI Search, Vectara…)
@@ -196,6 +196,7 @@ npx mcp-remote http://<host>:8080/mcp --header "Authorization=Bearer seek_ak_...
 | `mojeek` | Mojeek | `api_key` | ключ в query-строке |
 | `marginalia` | Marginalia | `api_key` | публичный ключ с лимитом (503 повторяем) |
 | `hn` | Hacker News (Algolia) | — | без ключа |
+| `webz` | Webz.io | `api_key` | `search_type` переключает новости/блоги/форумы, отзывы, семантический поиск новостей или ответы по новостям; настраиваются окно, сортировка, фильтры и режим ответа |
 
 ### AI / нейропоиск
 

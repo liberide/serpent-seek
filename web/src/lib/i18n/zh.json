@@ -347,7 +347,163 @@
 			"resolve_google_links": {
 				"label": "解析 Google 链接",
 				"hint": "通过 SerpBase /google/resolve 展开 google.com/goto 和 /url 结果链接（免费，每次搜索最多 50 个链接）。"
+			},
+			"resolve_google_links_max_unresolved": {
+				"label": "允许的未解析 Google 链接数",
+				"hint": "最多丢弃指定数量的未解析 Google 链接，并返回其余结果。0 = 任何未解析链接都会导致错误。"
+			},
+			"webz": {
+				"search_type": {
+					"label": "搜索类型",
+					"hint": "在 Webz.io 产品之间切换：新闻、博客、论坛、评论、语义新闻搜索或新闻回答。",
+					"option": {
+						"news": "新闻",
+						"blogs": "博客",
+						"forums": "论坛",
+						"reviews": "评论",
+						"semantic_news": "语义新闻搜索",
+						"news_answers": "新闻回答"
+					}
+				},
+				"sort": {
+					"label": "排序",
+					"hint": "结果排序。可用值取决于搜索类型。",
+					"option": {
+						"crawled": "抓取顺序",
+						"relevancy": "相关度",
+						"published": "发布日期",
+						"thread_published": "主题发布日期",
+						"updated": "更新时间",
+						"domain_rank": "域名排名",
+						"performance_score": "性能评分",
+						"replies_count": "回复数",
+						"participants_count": "参与者数",
+						"ord_in_thread": "主题内位置",
+						"rating": "评分",
+						"item_reviews_count": "对象评论数",
+						"item_reviewers_count": "对象评论者数",
+						"item_domain_rank": "对象域名排名"
+					}
+				},
+				"order": {
+					"label": "方向",
+					"hint": "排序方向；自动使用 API 默认值。",
+					"option": {
+						"empty": "自动",
+						"asc": "升序",
+						"desc": "降序"
+					}
+				},
+				"window_days": {
+					"label": "搜索窗口（天）",
+					"hint": "抓取窗口起点；默认 3 天，最多 31 天（启用历史的新闻可更长）。"
+				},
+				"from": {
+					"label": "结果偏移",
+					"hint": "用于非 crawled 排序的偏移量；0 表示第一页。"
+				},
+				"allow_news_history": {
+					"label": "允许新闻历史",
+					"hint": "仅新闻：搜索超过 31 天（消耗更多额度）。"
+				},
+				"highlight": {
+					"label": "高亮匹配",
+					"hint": "在结果行中使用 highlightTitle/highlightText。"
+				},
+				"include_syndicated": {
+					"label": "包含联合内容",
+					"hint": "新闻/博客/论坛：包含联合发布副本。"
+				},
+				"webz_reporter": {
+					"label": "包含 Webz Reporter",
+					"hint": "新闻/博客/论坛：包含 Webz Reporter 内容。"
+				},
+				"extra_query": {
+					"label": "额外查询过滤器",
+					"hint": "追加到 q，例如 site:example.com 或 rating:>=4。"
+				},
+				"language": {
+					"label": "语言过滤",
+					"hint": "例如 english；用于 q 或语义过滤器。"
+				},
+				"country": {
+					"label": "国家过滤",
+					"hint": "ISO-2 代码（US、GB…）；语义搜索用逗号分隔。"
+				},
+				"score_gte": {
+					"label": "最低语义分数",
+					"hint": "仅语义新闻：0–10；0 表示关闭阈值。"
+				},
+				"score_lte": {
+					"label": "最高语义分数",
+					"hint": "仅语义新闻：可选上限。"
+				},
+				"published_from": {
+					"label": "发布于（起）",
+					"hint": "仅语义新闻：YYYY-MM-DD。"
+				},
+				"published_to": {
+					"label": "发布于（止）",
+					"hint": "仅语义新闻：YYYY-MM-DD。"
+				},
+				"chunks_per_article": {
+					"label": "每篇文章多个片段",
+					"hint": "仅语义新闻：允许同一文章返回多个 chunk。"
+				},
+				"semantic_filters": {
+					"label": "语义过滤器（JSON）",
+					"hint": "可选 JSON 对象，合并到 filters，例如 {\"sentiment\":[\"negative\"]}。"
+				},
+				"detailed_answer": {
+					"label": "详细回答",
+					"hint": "仅新闻回答：更长、更贵。"
+				},
+				"accuracy_confidence": {
+					"label": "评论提取置信度",
+					"hint": "仅评论：high 会排除通用 RSS/浅抓取评论。",
+					"option": {
+						"normal": "普通",
+						"high": "高"
+					}
+				},
+				"max_rps": {
+					"label": "最大请求/秒",
+					"hint": "Webz.io 每个令牌约允许每秒 1 个请求。"
+				},
+				"fatal_http": {
+					"label": "致命 HTTP 代码",
+					"hint": "视为永久失败的 HTTP 代码。"
+				},
+				"retry_http_codes": {
+					"label": "重试 HTTP 代码",
+					"hint": "带退避重试的 HTTP 代码。"
+				}
 			}
+		},
+		"driverHints": {
+			"webz": {
+				"0": "搜索类型会切换 Webz.io 产品：新闻/博客/论坛（开放网络）、评论、语义新闻搜索或带引用的新闻回答。",
+				"1": "每种类型使用不同的端点和响应格式；结果行会统一为 link/title/snippet。",
+				"2": "新闻回答应放在 answer 节点上；回答文本会显示在回答面板中，引用的结果行仍会返回。",
+				"3": "Webz.io 每个令牌约允许每秒 1 个请求，并按请求/页消耗额度。"
+			}
+		},
+		"formMode": "表单",
+		"jsonMode": "JSON",
+		"credential": {
+			"api_key": "API 密钥",
+			"cx": "搜索引擎 ID (cx)",
+			"service_account_json": "服务账号 JSON",
+			"project_id": "项目 ID",
+			"engine_id": "引擎 ID",
+			"folder_id": "文件夹 ID",
+			"login": "登录名",
+			"password": "密码",
+			"access_key_id": "访问密钥 ID",
+			"secret_access_key": "私有访问密钥",
+			"client_id": "客户端 ID",
+			"client_secret": "客户端密钥",
+			"tenant_id": "租户 ID"
 		}
 	},
 	"deadReason": {
@@ -456,7 +612,7 @@
 			"unofficialHint": "更新来自自定义（非官方）的发行源。"
 		},
 		"about": {
-			"tagline": "面向 Open WebUI、MCP 和 41+ 搜索 API 的自托管搜索网关",
+			"tagline": "面向 Open WebUI、MCP 和 42+ 搜索 API 的自托管搜索网关",
 			"build": "构建",
 			"runtime": "系统",
 			"updates": "更新",
